@@ -613,10 +613,10 @@ body.tm-exam-live .tm-bj{visibility:hidden}
 .tm-preset-sub{font-size:14px;color:var(--text-secondary)}
 .tm-preset-time{font-size:14px;color:var(--text-secondary);margin-top:6px;font-variant-numeric:tabular-nums;letter-spacing:.04em}
 
-/* 考场模拟钟：钟的直径扣掉上方小字、下方数字后再按舞台高度封顶 */
+/* 考场模拟钟：钟的直径扣掉上方小字后再按舞台高度封顶 */
 .tm-exam{
-  --exam-cap:16px;--exam-digit:clamp(40px,6vh,64px);--exam-gap:clamp(8px,1.6vh,16px);--exam-more:0px;
-  --exam-extra:calc(var(--exam-cap)*1.4 + var(--exam-digit) + var(--exam-gap)*2 + var(--exam-more) + 4px);
+  --exam-cap:16px;--exam-gap:clamp(8px,1.6vh,16px);--exam-more:0px;
+  --exam-extra:calc(var(--exam-cap)*1.4 + var(--exam-gap) + var(--exam-more) + 4px);
   --clock:min(clamp(280px,60vh,600px),calc(100cqh - var(--exam-extra)),100cqw);
   display:flex;flex-direction:column;align-items:center;gap:var(--exam-gap);
 }
@@ -631,18 +631,14 @@ body.tm-exam-live .tm-bj{visibility:hidden}
 .tm-hand-m{stroke:var(--text);stroke-width:2.8;stroke-linecap:round}
 .tm-hand-s{stroke:var(--primary);stroke-width:1.3;stroke-linecap:round}
 .tm-hub{fill:var(--primary)}
-.tm-exam-digital{
-  font-family:var(--digit-font);font-weight:300;line-height:1;white-space:nowrap;
-  font-size:var(--exam-digit);letter-spacing:.04em;font-variant-numeric:tabular-nums;color:var(--text);
-}
-.tm-exam-digital .tm-sec{font-size:.56em}
+.tm-num{fill:var(--text);font-family:Georgia,'Times New Roman',serif;font-size:15px;text-anchor:middle;dominant-baseline:central}
 .tm-exam-result{font-size:13.5px;line-height:1.7;color:var(--text-secondary);letter-spacing:.04em;text-align:center;white-space:nowrap}
 .tm-exam-result b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
 
 /* 底部状态行（屏幕常亮）：常驻占位，有没有文字都不影响上面的布局 */
 .tm-wake{flex-shrink:0;min-height:30px;padding:8px 28px 10px;font-size:11.5px;line-height:12px;color:var(--text-muted);letter-spacing:.04em;pointer-events:none}
 
-/* 全屏（只在考场模式下请求）：只留钟、钟上的小字、数字时间、常亮状态和角落的结束按钮。
+/* 全屏（只在考场模式下请求）：只留钟、钟上的小字、常亮状态和角落的结束按钮。
    浏览器自带的 :fullscreen 样式会把 transform 清掉，鼠标倾斜不会影响这里；底色自己铺，不露黑底。 */
 #timerContainer:fullscreen{
   width:100vw;height:100vh;min-height:0;max-width:none;
@@ -654,8 +650,8 @@ body.tm-exam-live .tm-bj{visibility:hidden}
 #timerContainer:fullscreen .tm-modes-row{display:none}
 #timerContainer:fullscreen .tm-pane{padding:2vh 28px 0}
 #timerContainer:fullscreen .tm-exam{
-  --exam-cap:20px;--exam-digit:clamp(40px,8vh,80px);
-  --clock:min(78vh,calc(100cqh - var(--exam-extra)),92cqw);
+  --exam-cap:20px;
+  --clock:min(86vh,calc(100cqh - var(--exam-extra)),92cqw);
 }
 #timerContainer:fullscreen .tm-exam-actions{position:absolute;right:24px;bottom:16px;min-height:0}
 #timerContainer:fullscreen #tmExamEnd{opacity:.45;box-shadow:none;background:transparent}
@@ -1292,7 +1288,6 @@ body.sl-fullscreen .sl-sheet{border-radius:14px}
             <line class="tm-hand-s" id="tmHandS" x1="100" y1="118" x2="100" y2="20"/>
             <circle class="tm-hub" cx="100" cy="100" r="3.4"/>
           </svg>
-          <div class="tm-exam-digital" id="tmExamDigital"><span class="tm-hm">00:00</span><span class="tm-sec">:00</span></div>
           <div class="tm-exam-result" id="tmExamResult" hidden></div>
         </div>
       </div>
@@ -6813,16 +6808,23 @@ const dial=$('tmDial'),ring=$('tmRing'),ringFill=$('tmRingFill'),digits=$('tmDig
 const setter=$('tmSetter'),setH=$('tmSetH'),setM=$('tmSetM'),setS=$('tmSetS'),setError=$('tmSetError');
 const primaryBtn=$('tmPrimary'),resetBtn=$('tmReset');
 const presetsBox=$('tmPresets'),examStartBtn=$('tmExamStart');
-const caption=$('tmExamCaption'),examDigital=$('tmExamDigital'),examResult=$('tmExamResult');
+const caption=$('tmExamCaption'),examResult=$('tmExamResult');
 const handH=$('tmHandH'),handM=$('tmHandM'),handS=$('tmHandS');
 const fsBtn=$('tmFullscreen'),examEndBtn=$('tmExamEnd'),examBackBtn=$('tmExamBack');
 ringFill.style.strokeDasharray=RING_LEN;
 
-/* 12 个整点长刻度 + 60 个分钟短刻度 */
+/* 12 个整点粗刻度 + 60 个分钟短刻度，刻度内侧一圈 1–12 的数字 */
 (function drawTicks(){
   const g=$('tmTicks'),NS='http://www.w3.org/2000/svg';
+  for(let h=1;h<=12;h++){
+    const a=h*Math.PI/6,r=69,t=document.createElementNS(NS,'text');
+    t.setAttribute('class','tm-num');
+    t.setAttribute('x',100+r*Math.sin(a));t.setAttribute('y',100-r*Math.cos(a));
+    t.textContent=h;
+    g.appendChild(t);
+  }
   for(let i=0;i<60;i++){
-    const hour=i%5===0,a=i*Math.PI/30,r1=88,r2=hour?76:83;
+    const hour=i%5===0,a=i*Math.PI/30,r1=90,r2=hour?83:85;
     const l=document.createElementNS(NS,'line');
     l.setAttribute('class','tm-tick'+(hour?' is-hour':''));
     l.setAttribute('x1',100+r1*Math.sin(a));l.setAttribute('y1',100-r1*Math.cos(a));
@@ -7003,7 +7005,6 @@ function drawClock(msOfDay){
   handH.setAttribute('transform','rotate('+((h%12)*30+m*0.5+s/120)+' 100 100)');
   handM.setAttribute('transform','rotate('+(m*6+s*0.1)+' 100 100)');
   handS.setAttribute('transform','rotate('+(s*6)+' 100 100)');
-  setParts(examDigital,hmsParts(t));
 }
 function tick(){
   if(examLive()){setText(bjTime,'--:--');setText(bjDate,'北京时间');}
